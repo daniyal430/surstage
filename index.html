@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SurStage karaoke</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* One dark stage. TV: wide stage with a side rail. Phone: single column remote. */
+:root{color-scheme:dark;--bg:#140f1f;--panel:#1f1830;--line:#352a4d;--ink:#f6efe6;--dim:#a99fbd;--hot:#ff4d8d;--gold:#ffc247;--hit:#3ddbc2;--display:"Unbounded","Trebuchet MS",sans-serif;--body:"Figtree","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
+.btn{border:1px solid var(--line);background:transparent;border-radius:10px;padding:11px 16px;font-weight:600}
+.btn.main{background:var(--hot);border-color:var(--hot);color:#1a0610}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#221600}
+.btn:disabled{opacity:.45}
+.note{font-size:13px;color:var(--dim);margin:0}
+.warn{color:var(--gold)}
+input[type=text]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.list li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 11px;background:var(--bg);border-radius:9px}
+.list .pts{font-variant-numeric:tabular-nums;color:var(--gold);font-weight:700}
+.list .me{color:var(--hit)}
+.logo{font-family:var(--display);font-weight:700}
+.logo b{color:var(--hot)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* start */
+.start{max-width:520px;margin:0 auto;padding:40px 16px}
+.start h1{font-size:clamp(26px,7vw,40px);line-height:1.1;margin:14px 0 10px}
+.start h1 em{font-style:normal;color:var(--gold)}
+
+/* tv */
+.tv{display:grid;grid-template-columns:minmax(0,1fr) clamp(260px,24vw,380px);height:100%;gap:0}
+.tvmain{padding:3vh 3vw;display:flex;flex-direction:column;min-width:0;min-height:0}
+.tvside{border-left:1px solid var(--line);background:var(--panel);padding:2.5vh 1.5vw;display:flex;flex-direction:column;gap:2vh;overflow:auto}
+.qr{background:#fff;border-radius:12px;padding:8px;line-height:0}
+.qr svg{width:100%;height:auto;display:block}
+.code{font-family:var(--display);font-size:clamp(22px,2.6vw,40px);letter-spacing:.16em;color:var(--gold);text-align:center}
+.tvside h3{font-size:13px;letter-spacing:.06em;color:var(--dim);margin-bottom:8px;text-transform:uppercase}
+.lobby{margin:auto 0}
+.lobby h1{font-size:clamp(30px,5vw,72px);line-height:1.05}
+.lobby h1 em{font-style:normal;color:var(--gold)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5vw;margin-top:4vh}
+.steps div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:2vh 1.2vw;font-size:clamp(14px,1.4vw,22px)}
+.steps b{display:block;font-family:var(--display);color:var(--hot);font-size:1.4em}
+.stagehead{display:flex;justify-content:space-between;align-items:flex-end;gap:2vw;margin-bottom:2vh}
+.stagehead h2{font-size:clamp(20px,2.6vw,40px)}
+.stagehead .who{color:var(--hit);font-weight:700;font-size:clamp(15px,1.5vw,24px)}
+.hud{display:flex;gap:2.5vw;text-align:right}
+.hud .k{font-size:clamp(10px,.9vw,14px);text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
+.hud .v{font-family:var(--display);font-size:clamp(28px,4vw,64px);color:var(--gold);font-variant-numeric:tabular-nums;line-height:1}
+.hud .v.s{color:var(--hit)}
+.stagebody{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+#tvLane{width:100%;flex:1;min-height:120px;background:var(--panel);border:1px solid var(--line);border-radius:16px;display:block}
+.tvly{text-align:center;padding:3vh 0 1vh}
+#tvLy{font-family:var(--display);font-size:clamp(22px,3.6vw,60px);line-height:1.2;margin:0;background:linear-gradient(90deg,var(--hot) var(--p,0%),var(--ink) var(--p,0%));-webkit-background-clip:text;background-clip:text;color:transparent}
+#tvLyNext{color:var(--dim);font-size:clamp(14px,1.6vw,26px);margin:1vh 0 0}
+#ytBox{flex:1;min-height:0;border-radius:16px;overflow:hidden;background:#000}
+#ytBox iframe{width:100%;height:100%;display:block;border:0}
+#tvCam{position:absolute;right:1.2vw;top:1.2vw;width:clamp(140px,16vw,280px);aspect-ratio:3/4;object-fit:cover;border-radius:14px;border:3px solid var(--hot);background:#000;transform:scaleX(-1)}
+.result{margin:auto;text-align:center}
+.result .grade{font-family:var(--display);font-size:clamp(90px,16vw,240px);line-height:1;color:var(--gold)}
+.result h2{font-size:clamp(22px,3vw,48px)}
+.result p{font-size:clamp(16px,1.8vw,28px);color:var(--dim);margin:1vh 0 0}
+
+/* phone */
+.phone{max-width:520px;margin:0 auto;padding:0 16px 40px}
+.ptop{display:flex;justify-content:space-between;align-items:center;padding:12px 0}
+.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--dim)}
+.pill.on{color:#0b1f1b;background:var(--hit);border-color:var(--hit)}
+.tabs{display:flex;gap:6px;margin:4px 0 12px}
+.tab{flex:1;border:1px solid var(--line);background:transparent;border-radius:99px;padding:8px 6px;font-size:13px;font-weight:600;color:var(--dim)}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.song .t{font-weight:600}
+.song .a{font-size:13px;color:var(--dim)}
+.song button{flex-shrink:0;font-size:13px;font-weight:700;border-radius:8px;padding:7px 12px;border:0;background:var(--hot);color:#1a0610}
+.sing{text-align:center;padding-top:6vh}
+.sing .big{font-family:var(--display);font-size:72px;color:var(--gold);line-height:1;font-variant-numeric:tabular-nums}
+.sing #pLy{font-family:var(--display);font-size:20px;min-height:56px;margin:18px 0}
+.tuner{height:18px;background:var(--panel);border:1px solid var(--line);border-radius:99px;position:relative;margin:18px 0}
+.tuner::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.tuner i{position:absolute;top:2px;width:14px;height:12px;border-radius:99px;background:var(--hot);left:50%;margin-left:-7px}
+#pCam{width:120px;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:#000;transform:scaleX(-1)}
+.range{width:100%;accent-color:var(--hot)}
+#toast{position:fixed;left:16px;right:16px;bottom:16px;background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:12px;font-weight:600;text-align:center;z-index:9}
+</style>
+</head>
+<body>
+
+<!-- ============ START ============ -->
+<section id="vStart" class="start">
+  <span class="logo">Sur<b>Stage</b></span>
+  <h1>Karaoke night on your <em>TV</em>, with your phone as the mic.</h1>
+  <p class="note" style="font-size:16px;margin-bottom:22px">Open this page on the big screen, scan the code with your phones, queue songs and compete for the top score.</p>
+  <div class="stack">
+    <button class="btn main" id="beTV">This is the TV screen</button>
+    <div class="card stack">
+      <label for="startCode" class="note">On a phone? Enter the code shown on the TV</label>
+      <div class="row"><input type="text" id="startCode" maxlength="5" placeholder="ABCDE" autocomplete="off" style="flex:1;text-transform:uppercase;letter-spacing:.15em"><button class="btn" id="startJoin">Next</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TV ============ -->
+<section id="vTV" class="tv" hidden>
+  <div class="tvmain">
+    <div id="tvLobby" class="lobby">
+      <span class="logo" style="font-size:clamp(14px,1.4vw,22px)">Sur<b>Stage</b></span>
+      <h1>Scan the code. <em>Pick a song.</em> Sing.</h1>
+      <div class="steps">
+        <div><b>1</b>Point your phone camera at the code on the right</div>
+        <div><b>2</b>Type your stage name and choose a song</div>
+        <div><b>3</b>Sing into your phone. Your score shows here</div>
+      </div>
+      <p class="note" id="tvStatus" style="margin-top:3vh;font-size:clamp(13px,1.2vw,18px)">Starting the room…</p>
+    </div>
+    <div id="tvStage" hidden style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="stagehead">
+        <div><div class="who" id="tvWho"></div><h2 id="tvTitle"></h2></div>
+        <div class="hud"><div><div class="k">Streak</div><div class="v s" id="tvStreak">0</div></div><div><div class="k">Points</div><div class="v" id="tvPts">0</div></div></div>
+      </div>
+      <div class="stagebody">
+        <canvas id="tvLane"></canvas>
+        <div id="ytBox" hidden><div id="ytPlayer"></div></div>
+        <video id="tvCam" autoplay playsinline muted hidden></video>
+        <div class="tvly" id="tvLyBox"><p id="tvLy">Get ready</p><p id="tvLyNext"></p></div>
+      </div>
+    </div>
+    <div id="tvResult" class="result" hidden>
+      <p id="rsWho"></p><div class="grade" id="rsGrade">A</div><h2 id="rsLine"></h2><p id="rsPts"></p>
+    </div>
+  </div>
+  <aside class="tvside">
+    <div><div class="qr" id="tvQR"></div><div class="code" id="tvCode">-----</div><p class="note" style="text-align:center" id="tvUrl"></p></div>
+    <div><h3>Leaderboard</h3><ul class="list" id="tvBoard"></ul><p class="note" id="tvNoPlayers">Nobody has joined yet.</p></div>
+    <div><h3>Up next</h3><ul class="list" id="tvQueue"></ul><p class="note" id="tvNoQueue">The queue is empty.</p></div>
+  </aside>
+</section>
+
+<!-- ============ PHONE ============ -->
+<section id="vPhone" class="phone" hidden>
+  <div class="ptop"><span class="logo">Sur<b>Stage</b></span><span class="pill" id="pPill">Not connected</span></div>
+
+  <div id="pJoin" class="card stack">
+    <h2 style="font-size:18px">Join the room</h2>
+    <div><label class="note" for="pCode">Room code</label><input type="text" id="pCode" maxlength="5" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em"></div>
+    <div><label class="note" for="pName">Your stage name</label><input type="text" id="pName" maxlength="18" autocomplete="off" placeholder="e.g. Danial"></div>
+    <button class="btn main" id="pJoinBtn">Join and switch on the mic</button>
+    <p class="note warn" id="pMsg" hidden></p>
+  </div>
+
+  <div id="pMain" hidden>
+    <div class="tabs" role="tablist"><button class="tab" data-tab="songs" aria-selected="true">Songs</button><button class="tab" data-tab="queue" aria-selected="false">Queue</button><button class="tab" data-tab="setup" aria-selected="false">Setup</button></div>
+
+    <div id="tabSongs" class="stack">
+      <div class="card stack">
+        <h3 style="font-size:14px">Any song from YouTube</h3>
+        <div id="ytSearchBox" class="row" hidden><input type="text" id="ytQ" placeholder="Song or artist" style="flex:1"><button class="btn" id="ytGo">Search</button></div>
+        <ul class="list" id="ytResults"></ul>
+        <div class="row"><input type="text" id="ytLink" placeholder="Paste a YouTube karaoke link" style="flex:1"><button class="btn" id="ytAdd">Add</button></div>
+        <p class="note" id="ytNote"></p>
+      </div>
+      <div class="card stack">
+        <h3 style="font-size:14px">Scored classics</h3>
+        <p class="note">Note-by-note scoring with lyrics and bars on the TV.</p>
+        <ul class="list" id="pClassics"></ul>
+      </div>
+    </div>
+
+    <div id="tabQueue" class="stack" hidden>
+      <div class="card stack"><h3 style="font-size:14px">Now singing</h3><p class="note" id="pNow">Nobody yet.</p><button class="btn" id="pSkip" hidden>Skip this song</button></div>
+      <div class="card stack"><h3 style="font-size:14px">Up next</h3><ul class="list" id="pQueue"></ul></div>
+      <div class="card stack"><h3 style="font-size:14px">Leaderboard</h3><ul class="list" id="pBoard"></ul></div>
+    </div>
+
+    <div id="tabSetup" class="stack" hidden>
+      <div class="card stack">
+        <h3 style="font-size:14px">Sound delay: <span id="delayVal">120</span> ms</h3>
+        <input class="range" type="range" id="delayIn" min="0" max="500" step="10" value="120">
+        <p class="note">Raise it if a Bluetooth speaker or mic is connected (try 250 to 350).</p>
+      </div>
+      <div class="card stack">
+        <h3 style="font-size:14px">Camera</h3>
+        <div class="row"><video id="pCam" autoplay playsinline muted hidden></video><button class="btn" id="camBtn">Show me on the TV while I sing</button></div>
+        <p class="note" id="camNote">Your picture is sent to the TV only during your own song.</p>
+      </div>
+      <div class="card stack">
+        <h3 style="font-size:14px">Host: YouTube search key</h3>
+        <div class="row"><input type="text" id="ytKeyIn" placeholder="Paste a YouTube Data API key" autocomplete="off" style="flex:1"><button class="btn" id="ytKeySave">Save</button></div>
+        <p class="note" id="ytKeyNote">Optional. With a key, everyone can search songs inside the app. It is stored on the TV only.</p>
+      </div>
+      <button class="btn" id="pLeave">Leave the room</button>
+    </div>
+  </div>
+
+  <div id="pSing" class="sing" hidden>
+    <p class="note">Your turn</p>
+    <h2 id="pTitle" style="font-size:20px;margin:6px 0 18px"></h2>
+    <div class="big" id="pPts">0</div>
+    <p class="note">points · streak <span id="pStreak">0</span></p>
+    <p id="pLy"></p>
+    <div class="tuner" aria-hidden="true"><i id="pNeedle"></i></div>
+    <p class="note" id="pSingNote"></p>
+    <button class="btn main" id="pFinish" style="margin-top:22px">Finish song</button>
+  </div>
+</section>
+<div id="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const ls = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const fmt = n => (n||0).toLocaleString('en-US');
+const Q = new URLSearchParams(location.search);
+const ROOM = (Q.get('room')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,5);
+const MQ = Q.get('mq'); // test only: a private broker address
+const BROKERS = MQ ? [MQ] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+const BLETTERS = ['ABCDEFGH', 'JKLMNPQR', 'STUVWXYZ']; // the first letter of a room code tells phones which relay the TV is on
+const ICE = { iceServers:[{ urls:['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
+function brokerOfCode(code){ const i = BLETTERS.findIndex(s => s.includes(code[0])); return Math.min(Math.max(i,0), BROKERS.length-1); }
+function newCode(b){ const abc='ABCDEFGHJKLMNPQRSTUVWXYZ'; let c = BLETTERS[b][Math.floor(Math.random()*8)]; for(let i=0;i<4;i++) c += abc[Math.floor(Math.random()*abc.length)]; return c; }
+function mqConnect(idx, extra){
+  return new Promise((res, rej) => {
+    if(typeof mqtt === 'undefined'){ rej(new Error('nolib')); return; }
+    let done = false, c;
+    try { c = mqtt.connect(BROKERS[idx], Object.assign({ connectTimeout:6000, reconnectPeriod:2000, keepalive:20, clean:true, clientId:'ss' + Math.random().toString(36).slice(2,12) }, extra||{})); } catch(e){ rej(e); return; }
+    const t = setTimeout(() => { if(!done){ done = true; try { c.end(true); } catch(e){} rej(new Error('timeout')); } }, 7000);
+    c.on('error', () => {});
+    c.once('connect', () => { if(!done){ done = true; clearTimeout(t); res(c); } else { try { c.end(true); } catch(e){} } });
+  });
+}
+function parseMsg(payload){ try { const d = JSON.parse(payload.toString()); return d && typeof d === 'object' ? d : null; } catch(e){ return null; } }
+function show(v){ $('vStart').hidden = v!=='start'; $('vTV').hidden = v!=='tv'; $('vPhone').hidden = v!=='phone'; }
+let toastT=0; function toast(text){ const t=$('toast'); t.textContent=text; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true, 3500); }
+function gradeOf(pct){ return pct >= 90 ? 'S' : pct >= 75 ? 'A' : pct >= 60 ? 'B' : pct >= 40 ? 'C' : 'D'; }
+const GRADE_LINE = { S:'Superstar performance', A:'Great singing', B:'Solid round', C:'Warming up', D:'Keep practising' };
+
+/* ---------- scored songs: public-domain classics, [midi note, beats] ---------- */
+const SCORED = [
+ { id:'twinkle', title:'Twinkle, Twinkle, Little Star', credit:'Traditional, 1806', bpm:100, lines:[
+   ['Twinkle, twinkle, little star', [[60,1],[60,1],[67,1],[67,1],[69,1],[69,1],[67,2]]],
+   ['How I wonder what you are',     [[65,1],[65,1],[64,1],[64,1],[62,1],[62,1],[60,2]]],
+   ['Up above the world so high',    [[67,1],[67,1],[65,1],[65,1],[64,1],[64,1],[62,2]]],
+   ['Like a diamond in the sky',     [[67,1],[67,1],[65,1],[65,1],[64,1],[64,1],[62,2]]],
+   ['Twinkle, twinkle, little star', [[60,1],[60,1],[67,1],[67,1],[69,1],[69,1],[67,2]]],
+   ['How I wonder what you are',     [[65,1],[65,1],[64,1],[64,1],[62,1],[62,1],[60,2]]] ]},
+ { id:'jingle', title:'Jingle Bells', credit:'James Pierpont, 1857', bpm:120, lines:[
+   ['Jingle bells, jingle bells',    [[64,1],[64,1],[64,2],[64,1],[64,1],[64,2]]],
+   ['Jingle all the way',            [[64,1],[67,1],[60,1.5],[62,.5],[64,4]]],
+   ['Oh, what fun it is to ride',    [[65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,1]]],
+   ['In a one-horse open sleigh, hey!', [[64,.5],[64,.5],[64,1],[62,1],[62,1],[64,1],[62,2],[67,2]]],
+   ['Jingle bells, jingle bells',    [[64,1],[64,1],[64,2],[64,1],[64,1],[64,2]]],
+   ['Jingle all the way',            [[64,1],[67,1],[60,1.5],[62,.5],[64,4]]],
+   ['Oh, what fun it is to ride',    [[65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,1]]],
+   ['In a one-horse open sleigh',    [[64,.5],[64,.5],[67,1],[67,1],[65,1],[62,1],[60,4]]] ]},
+ { id:'birthday', title:'Happy Birthday to You', credit:'Hill sisters, 1893', bpm:100, lines:[
+   ['Happy birthday to you',         [[60,.75],[60,.25],[62,1],[60,1],[65,1],[64,2]]],
+   ['Happy birthday to you',         [[60,.75],[60,.25],[62,1],[60,1],[67,1],[65,2]]],
+   ['Happy birthday, dear singer',   [[60,.75],[60,.25],[72,1],[69,1],[65,1],[64,1],[62,2]]],
+   ['Happy birthday to you',         [[70,.75],[70,.25],[69,1],[65,1],[67,1],[65,3]]] ]},
+ { id:'grace', title:'Amazing Grace', credit:'John Newton, 1779', bpm:90, lines:[
+   ['Amazing grace, how sweet the sound', [[62,1],[67,2],[71,.5],[67,.5],[71,2],[69,1],[67,2],[64,1],[62,2]]],
+   ['That saved a wretch like me',   [[62,1],[67,2],[71,.5],[67,.5],[71,2],[69,1],[74,5]]],
+   ['I once was lost, but now am found', [[71,1],[74,1.5],[71,.5],[74,.5],[71,.5],[67,2],[62,1],[64,1.5],[67,.5],[67,.5],[64,.5],[62,2]]],
+   ['Was blind, but now I see',      [[62,1],[67,2],[71,.5],[67,.5],[71,2],[69,1],[67,5]]] ]},
+ { id:'auld', title:'Auld Lang Syne', credit:'Robert Burns, 1788', bpm:96, lines:[
+   ['Should auld acquaintance be forgot', [[60,1],[65,1.5],[65,.5],[65,1],[69,1],[67,1.5],[65,.5],[67,1]]],
+   ['And never brought to mind?',    [[69,1],[65,1.5],[65,.5],[69,1],[72,1],[74,3]]],
+   ['Should auld acquaintance be forgot', [[74,1],[72,1.5],[69,.5],[69,1],[65,1],[67,1.5],[65,.5],[67,1]]],
+   ['And auld lang syne?',           [[69,1],[65,1.5],[62,.5],[62,1],[60,1],[65,3]]],
+   ['For auld lang syne, my dear',   [[74,1],[72,1.5],[69,.5],[69,1],[65,1],[67,1.5],[65,.5],[67,1]]],
+   ['For auld lang syne',            [[74,1],[72,1.5],[69,.5],[69,1],[72,1],[74,3]]],
+   ["We'll take a cup o' kindness yet", [[74,1],[72,1.5],[69,.5],[69,1],[65,1],[67,1.5],[65,.5],[67,1]]],
+   ['For auld lang syne',            [[69,1],[65,1.5],[62,.5],[62,1],[60,1],[65,3]]] ]},
+ { id:'row', title:'Row, Row, Row Your Boat', credit:'Traditional, 1852', bpm:180, lines:[
+   ['Row, row, row your boat',       [[60,3],[60,3],[60,2],[62,1],[64,3]]],
+   ['Gently down the stream',        [[64,2],[62,1],[64,2],[65,1],[67,6]]],
+   ['Merrily, merrily, merrily, merrily', [[72,1],[72,1],[72,1],[67,1],[67,1],[67,1],[64,1],[64,1],[64,1],[60,1],[60,1],[60,1]]],
+   ['Life is but a dream',           [[67,2],[65,1],[64,2],[62,1],[60,6]]] ]}
+];
+const songById = id => SCORED.find(s => s.id === id);
+const LEAD = 4;
+function buildNotes(song){
+  const beat = 60/song.bpm, notes=[], lines=[]; let t=0;
+  song.lines.forEach((ln,li) => { const start=t; ln[1].forEach(nt => { notes.push({ m:nt[0], t:t, d:nt[1]*beat, line:li, fr:0, sum:0, sc:-1 }); t += nt[1]*beat; }); lines.push({ text:ln[0], t0:start, t1:t }); });
+  return { notes, lines, dur:t, total: notes.reduce((a,n)=>a+n.d,0), lo: Math.min(...notes.map(n=>n.m))-4, hi: Math.max(...notes.map(n=>n.m))+4 };
+}
+function cleanSong(s){
+  if(!s || typeof s !== 'object') return null;
+  if(s.id && songById(s.id)) return { id:s.id, title:songById(s.id).title };
+  if(typeof s.yt === 'string' && /^[\w-]{11}$/.test(s.yt)) return { yt:s.yt, title:String(s.title||'YouTube song').slice(0,90), credit:String(s.credit||'').slice(0,60) };
+  return null;
+}
+function ytIdFrom(text){ const m = String(text).match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/); return m ? m[1] : (/^[\w-]{11}$/.test(String(text).trim()) ? String(text).trim() : ''); }
+
+/* ---------- audio ---------- */
+const A = { ctx:null, master:null, analyser:null, stream:null, micOK:false, buf:null, corr:null, nodes:[] };
+function armCtx(){ if(!A.ctx){ const AC = window.AudioContext || window.webkitAudioContext; if(AC){ A.ctx = new AC(); A.master = A.ctx.createGain(); A.master.gain.value = 0.9; A.master.connect(A.ctx.destination); } } if(A.ctx) A.ctx.resume().catch(()=>{}); }
+async function armMic(){
+  armCtx(); if(A.stream || !A.ctx) return;
+  try {
+    A.stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:false, autoGainControl:false } });
+    const src = A.ctx.createMediaStreamSource(A.stream);
+    A.analyser = A.ctx.createAnalyser(); A.analyser.fftSize = 2048; src.connect(A.analyser);
+    A.buf = new Float32Array(2048); A.corr = new Float32Array(1100); A.micOK = true;
+  } catch(e){ A.micOK = false; A.stream = null; }
+}
+function detectPitch(){
+  const buf=A.buf, sr=A.ctx.sampleRate, n=buf.length; A.analyser.getFloatTimeDomainData(buf);
+  let rms=0; for(let i=0;i<n;i++) rms+=buf[i]*buf[i]; rms=Math.sqrt(rms/n); if(rms<0.012) return 0;
+  const minLag=Math.floor(sr/1000), maxLag=Math.min(Math.floor(sr/70), 1090), m=n-maxLag-2, c=A.corr;
+  let c0=0; for(let i=0;i<m;i++) c0+=buf[i]*buf[i]; if(c0<=0) return 0;
+  let gmax=0;
+  for(let lag=minLag; lag<=maxLag+1; lag++){ let s=0; for(let i=0;i<m;i++) s+=buf[i]*buf[i+lag]; c[lag]=s; if(lag>minLag && lag<=maxLag && s>gmax) gmax=s; }
+  if(gmax < 0.5*c0) return 0;
+  for(let lag=minLag+1; lag<=maxLag; lag++){
+    if(c[lag] > 0.9*gmax && c[lag] >= c[lag-1] && c[lag] >= c[lag+1]){ const a=c[lag-1], b=c[lag], d=c[lag+1], den=(a-2*b+d); return sr/(lag + (den ? 0.5*(a-d)/den : 0)); }
+  }
+  return 0;
+}
+function tone(midi, at, dur, vol, type){
+  const o=A.ctx.createOscillator(), g=A.ctx.createGain(); o.type=type||'triangle'; o.frequency.value=440*Math.pow(2,(midi-69)/12);
+  g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at+0.03); g.gain.setValueAtTime(vol, Math.max(at+0.04, at+dur-0.06)); g.gain.exponentialRampToValueAtTime(0.0001, at+dur);
+  o.connect(g); g.connect(A.master); o.start(at); o.stop(at+dur+0.02); A.nodes.push(o);
+}
+function stopTones(){ A.nodes.forEach(o=>{ try{ o.stop(); }catch(e){} }); A.nodes=[]; }
+
+/* =====================================================================
+   TV SCREEN
+   ===================================================================== */
+const T = { loop:0, code:'', mq:null, base:'', pc:null, players:new Map(), queue:[], cur:null, phase:'lobby', S:null, qid:1, timer:0, guard:0,
+            ytKey: ls.get('ss_ytkey') || '', yt:null, ytReady:false };
+function tvStatus(t){ $('tvStatus').textContent = t; }
+function tvStart(){ armCtx(); show('tv'); tvLoadYT(); tvRender(); tvOpen(); }
+async function tvOpen(){
+  if(typeof mqtt === 'undefined'){ tvStatus('Could not load the connection library. Check the internet connection on this screen and reload.'); return; }
+  const saved = ls.get('ss_tvcode') || '', first = /^[A-Z]{5}$/.test(saved) ? brokerOfCode(saved) : 0;
+  const order = BROKERS.map((_, i) => i).sort((a, b) => (a === first ? -1 : b === first ? 1 : a - b));
+  let b = -1;
+  for(let k = 0; k < order.length && b < 0; k++){ tvStatus('Starting the room… (connection ' + (k+1) + ' of ' + order.length + ')'); try { T.mq = await mqConnect(order[k]); b = order[k]; } catch(e){} }
+  if(b < 0){ tvStatus('Could not reach the room service. Check the internet connection on this screen, then reload the page.'); return; }
+  T.code = (/^[A-Z]{5}$/.test(saved) && brokerOfCode(saved) === b) ? saved : newCode(b); ls.set('ss_tvcode', T.code);
+  T.base = 'surstage/v1/' + T.code;
+  T.mq.subscribe(T.base + '/tv', { qos:1 });
+  T.mq.on('message', (topic, payload) => { const d = parseMsg(payload); if(d) tvMsg(d); });
+  T.mq.on('offline', () => tvStatus('Connection lost. Reconnecting…'));
+  T.mq.on('connect', () => { tvStatus('Room is open. Waiting for singers.'); tvBroadcast(); });
+  tvRenderJoin(); tvStatus('Room is open. Waiting for singers.');
+  setInterval(() => { const now = Date.now(); let changed = false;
+    T.players.forEach((p, pid) => { const on = now - p.seen < 13000; if(on !== p.online){ p.online = on; changed = true; if(!on && T.cur && T.cur.pid === pid && T.phase === 'sing') tvResult({ pts: T.S ? T.S.pts : 0, mic:true }); } });
+    tvBroadcast(); if(changed) tvRender(); }, 5000);
+}
+function tvRenderJoin(){
+  const url = location.origin + location.pathname + '?room=' + T.code + (MQ ? '&mq=' + encodeURIComponent(MQ) : '');
+  $('tvCode').textContent = T.code; $('tvUrl').textContent = location.host + location.pathname;
+  const box = $('tvQR');
+  if(typeof qrcode === 'function'){ const q = qrcode(0,'M'); q.addData(url); q.make(); box.innerHTML = q.createSvgTag({ cellSize:6, margin:2, scalable:true }); }
+  else box.textContent = url;
+}
+function tvPub(topic, msg, qos){ if(T.mq && T.mq.connected) try { T.mq.publish(T.base + topic, JSON.stringify(msg), { qos: qos||0 }); } catch(e){} }
+function tvSend(pid, msg){ tvPub('/p/' + pid, msg, 1); }
+function isOn(pid){ const p = T.players.get(pid); return !!(p && p.online); }
+function tvBroadcast(){
+  const st = { t:'state', code:T.code, phase:T.phase, hasKey:!!T.ytKey,
+    players:[...T.players].map(([pid,p]) => ({ pid, name:p.name, total:p.total, best:p.best, songs:p.songs, online:p.online })),
+    queue:T.queue.map(q => ({ qid:q.qid, pid:q.pid, title:q.song.title })),
+    cur: T.cur ? { pid:T.cur.pid, title:T.cur.song.title } : null };
+  tvPub('/all', st, 0);
+}
+function tvMsg(d){
+  const pid = String(d.pid||'').slice(0,24); if(!pid) return;
+  let p = T.players.get(pid);
+  if(d.t === 'hello'){
+    const fresh = !p || !p.online; p = p || { total:0, best:0, songs:0 }; p.name = String(d.name||'Singer').slice(0,18); p.online = true; p.seen = Date.now(); T.players.set(pid, p);
+    tvBroadcast(); if(fresh) tvRender(); return;
+  }
+  if(!p) return; p.seen = Date.now(); if(!p.online){ p.online = true; tvBroadcast(); tvRender(); }
+  const c = { pid };
+  if(d.t === 'bye'){ p.online = false; p.seen = 0; if(T.cur && T.cur.pid === pid && T.phase === 'sing') tvResult({ pts: T.S ? T.S.pts : 0, mic:true }); tvBroadcast(); tvRender(); }
+  else if(d.t === 'add'){ const song = cleanSong(d.song); if(!song) return; if(T.queue.length >= 30){ tvSend(c.pid, { t:'toast', text:'The queue is full.' }); return; }
+    T.queue.push({ qid:T.qid++, pid:c.pid, song }); if(!T.cur && T.phase === 'lobby') tvNext(); else { tvBroadcast(); tvRender(); } }
+  else if(d.t === 'remove'){ T.queue = T.queue.filter(q => !(q.qid === d.qid && q.pid === c.pid)); tvBroadcast(); tvRender(); }
+  else if(d.t === 'live'){ if(T.cur && c.pid === T.cur.pid && T.S){ T.S.pts = clamp(+d.pts||0, 0, 10000); T.S.streak = clamp(+d.streak||0, 0, 999); if(d.m) T.S.trail.push({ t:T.S.clock(), m:+d.m }); if(T.S.trail.length > 400) T.S.trail.splice(0,100); } }
+  else if(d.t === 'note'){ if(T.cur && c.pid === T.cur.pid && T.S && T.S.notes && T.S.notes[d.i]) T.S.notes[d.i].sc = clamp(+d.sc||0, 0, 1); }
+  else if(d.t === 'done'){ if(T.cur && c.pid === T.cur.pid) tvResult(d); }
+  else if(d.t === 'skip'){ if(T.cur && T.phase === 'sing') tvEndCurrent(); }
+  else if(d.t === 'key'){ T.ytKey = String(d.key||'').trim().slice(0,80); ls.set('ss_ytkey', T.ytKey); tvBroadcast(); tvSend(c.pid, { t:'toast', text: T.ytKey ? 'Search key saved on the TV.' : 'Search key removed.' }); }
+  else if(d.t === 'search'){ tvSearch(c.pid, String(d.q||'').slice(0,80)); }
+  else if(d.t === 'rtc' || d.t === 'ice'){ tvRtc(pid, d); }
+}
+async function tvSearch(pid, q){
+  if(!T.ytKey){ tvSend(pid, { t:'results', err:'Search needs a YouTube key. The host can add one in Setup.' }); return; }
+  try {
+    const r = await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=8&q=' + encodeURIComponent(q + ' karaoke') + '&key=' + encodeURIComponent(T.ytKey));
+    const j = await r.json(); if(j.error) throw new Error(j.error.message || 'error');
+    const items = (j.items||[]).filter(x => x.id && x.id.videoId).map(x => ({ yt:x.id.videoId, title:String(x.snippet.title||'').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"').slice(0,90), credit:String(x.snippet.channelTitle||'').slice(0,60) }));
+    tvSend(pid, { t:'results', items });
+  } catch(e){ tvSend(pid, { t:'results', err:'Search failed. Check the YouTube key in Setup.' }); }
+}
+/* YouTube player on the TV */
+function tvLoadYT(){ if(window.YT && YT.Player){ tvMakeYT(); return; } window.onYouTubeIframeAPIReady = tvMakeYT; const s=document.createElement('script'); s.src='https://www.youtube.com/iframe_api'; s.onerror=()=>{}; document.head.appendChild(s); }
+function tvMakeYT(){
+  T.yt = new YT.Player('ytPlayer', { width:'100%', height:'100%', playerVars:{ playsinline:1, rel:0, modestbranding:1 },
+    events:{ onReady:() => { T.ytReady = true; }, onStateChange:tvYTState, onError:() => { if(T.cur && T.cur.song.yt && T.phase === 'sing'){ tvSend(T.cur.pid, { t:'toast', text:'That video cannot be played on the TV. Pick another one.' }); tvSend(T.cur.pid, { t:'abort' }); tvAfter(); } } } });
+}
+function tvYTState(e){
+  if(!T.cur || !T.cur.song.yt || T.phase !== 'sing' || !T.S) return;
+  if(e.data === 1 && !T.S.started){ T.S.started = true; const st = performance.now(); T.S.clock = () => (performance.now()-st)/1000;
+    try { const vd = T.yt.getVideoData(); if(vd && vd.title && T.cur.song.title === 'YouTube song'){ T.cur.song.title = String(vd.title).slice(0,90); $('tvTitle').textContent = T.cur.song.title; tvBroadcast(); } } catch(x){}
+    tvSend(T.cur.pid, { t:'start', song:T.cur.song, lead:0 }); }
+  if(e.data === 0) tvEndCurrent();
+}
+/* turn flow */
+function tvNext(){
+  clearTimeout(T.timer); clearTimeout(T.guard); stopTones();
+  let nx = null; while(T.queue.length){ const q = T.queue.shift(); if(isOn(q.pid)){ nx = q; break; } }
+  T.cur = nx; if(!nx){ T.phase = 'lobby'; T.S = null; tvBroadcast(); tvRender(); return; }
+  T.phase = 'sing'; const song = nx.song, p = T.players.get(nx.pid);
+  T.S = { pts:0, streak:0, trail:[], started:false, stopSent:false, clock:() => -LEAD };
+  $('tvWho').textContent = (p ? p.name : 'Singer') + ' is singing'; $('tvTitle').textContent = song.title;
+  $('tvPts').textContent = '0'; $('tvStreak').textContent = '0';
+  const classic = !song.yt; $('tvLane').hidden = !classic; $('tvLyBox').hidden = !classic; $('ytBox').hidden = classic; $('tvCam').hidden = true;
+  tvBroadcast(); tvRender();
+  if(classic){
+    Object.assign(T.S, buildNotes(songById(song.id)));
+    $('tvLy').textContent = 'Get ready'; $('tvLy').style.setProperty('--p','0%'); $('tvLyNext').textContent = T.S.lines[0].text;
+    tvSizeLane();
+    if(A.ctx){ const base = A.ctx.currentTime + 0.25; const t0 = base + LEAD; T.S.clock = () => A.ctx.currentTime - t0;
+      for(let i=0;i<LEAD;i++) tone(84, base+i, 0.08, 0.12, 'square');
+      T.S.notes.forEach(n => { tone(n.m, t0+n.t, n.d, 0.16, 'triangle'); tone(n.m-12, t0+n.t, n.d, 0.07, 'sine'); });
+    } else { const st = performance.now() + (LEAD+0.25)*1000; T.S.clock = () => (performance.now()-st)/1000; }
+    T.S.started = true; tvSend(nx.pid, { t:'start', song:{ id:song.id }, lead:(LEAD+0.25)*1000 });
+    T.guard = setTimeout(() => { if(T.cur === nx && T.phase === 'sing') tvResult({ pts:T.S.pts, mic:true }); }, (LEAD + T.S.dur + 6)*1000);
+  } else {
+    let tries = 0; const go = () => { if(T.cur !== nx) return;
+      if(T.ytReady){ try { T.yt.loadVideoById(song.yt); } catch(e){} }
+      else if(++tries < 40) setTimeout(go, 250);
+      else { tvSend(nx.pid, { t:'toast', text:'The TV could not load the YouTube player.' }); tvSend(nx.pid, { t:'abort' }); tvAfter(); } };
+    go();
+    T.guard = setTimeout(() => { if(T.cur === nx && T.phase === 'sing' && !T.S.started){ tvSend(nx.pid, { t:'toast', text:'The video did not start. Tap play on the TV or pick another.' }); } }, 12000);
+  }
+  const my = ++T.loop; requestAnimationFrame(() => tvFrame(my));
+}
+function tvEndCurrent(){ if(!T.cur || T.phase !== 'sing') return; const cur = T.cur; tvSend(cur.pid, { t:'stop' }); setTimeout(() => { if(T.cur === cur && T.phase === 'sing') tvResult({ pts: T.S ? T.S.pts : 0, mic:true }); }, 1500); }
+function tvAfter(){ clearTimeout(T.guard); stopTones(); try { if(T.yt && T.yt.stopVideo) T.yt.stopVideo(); } catch(e){} tvCloseCam(); T.cur = null; T.phase = 'lobby'; tvNext(); }
+function tvResult(d){
+  if(!T.cur || T.phase !== 'sing') return; clearTimeout(T.guard); stopTones(); try { if(T.yt && T.yt.stopVideo) T.yt.stopVideo(); } catch(e){} tvCloseCam();
+  const pts = clamp(Math.round(+d.pts||0), 0, 10000), pct = Math.round(pts/100), p = T.players.get(T.cur.pid), g = gradeOf(pct), mic = d.mic !== false;
+  if(p){ p.total += pts; p.best = Math.max(p.best, pts); p.songs++; }
+  $('rsWho').textContent = (p ? p.name : 'Singer') + ' · ' + T.cur.song.title;
+  $('rsGrade').textContent = mic ? g : '~'; $('rsLine').textContent = mic ? GRADE_LINE[g] : 'No microphone on that phone';
+  $('rsPts').textContent = fmt(pts) + ' points';
+  T.phase = 'result'; T.cur = null; tvBroadcast(); tvRender();
+  T.timer = setTimeout(() => { T.phase = 'lobby'; tvNext(); }, 7000);
+}
+/* camera from the singer's phone */
+async function tvRtc(pid, d){
+  if(!T.cur || T.cur.pid !== pid || T.phase !== 'sing') return;
+  try {
+    if(d.t === 'rtc' && d.sdp && d.sdp.type === 'offer'){
+      tvCloseCam(); const pc = T.pc = new RTCPeerConnection(ICE);
+      pc.ontrack = e => { const v = $('tvCam'); v.srcObject = e.streams[0] || new MediaStream([e.track]); v.hidden = false; v.play().catch(()=>{}); };
+      pc.onicecandidate = e => { if(e.candidate) tvSend(pid, { t:'ice', c:e.candidate }); };
+      await pc.setRemoteDescription(d.sdp); const ans = await pc.createAnswer(); await pc.setLocalDescription(ans); tvSend(pid, { t:'rtc', sdp:pc.localDescription });
+    } else if(d.t === 'ice' && d.c && T.pc){ await T.pc.addIceCandidate(d.c); }
+  } catch(e){}
+}
+function tvCloseCam(){ const v = $('tvCam'); v.hidden = true; v.srcObject = null; if(T.pc){ try { T.pc.close(); } catch(e){} T.pc = null; } }
+/* TV drawing */
+const lane = $('tvLane'), g2 = lane.getContext('2d');
+function tvSizeLane(){ const r = lane.getBoundingClientRect(), dpr = window.devicePixelRatio || 1; lane.width = Math.round(r.width*dpr); lane.height = Math.round(r.height*dpr); g2.setTransform(dpr,0,0,dpr,0,0); lane._w = r.width; lane._h = r.height; }
+addEventListener('resize', () => { if(T.phase === 'sing' && !lane.hidden) tvSizeLane(); });
+function tvFrame(my){
+  const S = T.S; if(!S || T.phase !== 'sing' || my !== T.loop) return;
+  const t = S.clock();
+  $('tvPts').textContent = fmt(S.pts); $('tvStreak').textContent = String(S.streak);
+  if(S.notes){
+    if(t < 0) $('tvLy').textContent = String(Math.ceil(-t));
+    else { const li = S.lines.findIndex(l => t < l.t1), cur = S.lines[li === -1 ? S.lines.length-1 : li];
+      if($('tvLy').textContent !== cur.text) $('tvLy').textContent = cur.text;
+      $('tvLy').style.setProperty('--p', clamp((t-cur.t0)/(cur.t1-cur.t0),0,1)*100 + '%');
+      const nx = li > -1 && S.lines[li+1] ? S.lines[li+1].text : ''; if($('tvLyNext').textContent !== nx) $('tvLyNext').textContent = nx; }
+    tvDraw(t);
+    if(t > S.dur + 0.4 && !S.stopSent){ S.stopSent = true; tvSend(T.cur.pid, { t:'stop' }); }
+  }
+  requestAnimationFrame(() => tvFrame(my));
+}
+function tvDraw(t){
+  const S = T.S, w = lane._w, h = lane._h; if(!w) return; g2.clearRect(0,0,w,h);
+  const px = w*0.25, pps = w/6, bar = Math.max(12, h/22), y = m => h - 20 - (m - S.lo)/(S.hi - S.lo)*(h-40);
+  g2.strokeStyle = '#352a4d'; g2.lineWidth = 1; for(let i=1;i<5;i++){ g2.beginPath(); g2.moveTo(0,h*i/5); g2.lineTo(w,h*i/5); g2.stroke(); }
+  S.notes.forEach(n => { const x = px + (n.t - t)*pps, bw = Math.max(4, n.d*pps - 4); if(x > w || x + bw < 0) return;
+    g2.fillStyle = n.sc >= 0.6 ? '#3ddbc2' : n.sc >= 0 ? '#6b3350' : (t >= n.t && t < n.t+n.d ? '#ffc247' : '#4a3d68');
+    g2.beginPath(); if(g2.roundRect) g2.roundRect(x, y(n.m)-bar/2, bw, bar, bar/2); else g2.rect(x, y(n.m)-bar/2, bw, bar); g2.fill(); });
+  g2.fillStyle = '#ff4d8d';
+  S.trail.forEach(p => { const x = px + (p.t - t)*pps; if(x < -6) return; g2.globalAlpha = clamp(1 - (t - p.t)/1.6, 0.15, 1); g2.beginPath(); g2.arc(x, y(clamp(p.m, S.lo, S.hi)), bar*0.3, 0, 6.3); g2.fill(); });
+  g2.globalAlpha = 1; g2.strokeStyle = '#f6efe6'; g2.lineWidth = 3; g2.beginPath(); g2.moveTo(px, 8); g2.lineTo(px, h-8); g2.stroke();
+}
+function boardInto(el, rows, meId){
+  el.textContent = '';
+  rows.slice().sort((a,b) => b.total - a.total).forEach((p,i) => { const li=document.createElement('li'), l=document.createElement('span'), r=document.createElement('span');
+    l.textContent = (i+1) + '. ' + p.name + (p.online ? '' : ' (away)'); if(p.pid === meId) l.className = 'me'; r.className = 'pts'; r.textContent = fmt(p.total); li.append(l,r); el.appendChild(li); });
+}
+function tvRender(){
+  $('tvLobby').hidden = T.phase !== 'lobby'; $('tvStage').hidden = T.phase !== 'sing'; $('tvResult').hidden = T.phase !== 'result';
+  $('tvStage').style.display = T.phase === 'sing' ? 'flex' : 'none';
+  const rows = [...T.players].map(([pid,p]) => Object.assign({ pid }, p));
+  boardInto($('tvBoard'), rows, ''); $('tvNoPlayers').hidden = rows.length > 0;
+  const ql = $('tvQueue'); ql.textContent = '';
+  T.queue.slice(0,6).forEach(q => { const li=document.createElement('li'), l=document.createElement('span'), r=document.createElement('span'); const p = T.players.get(q.pid);
+    l.textContent = q.song.title; r.className='note'; r.textContent = p ? p.name : ''; li.append(l,r); ql.appendChild(li); });
+  $('tvNoQueue').hidden = T.queue.length > 0;
+}
+
+/* =====================================================================
+   PHONE
+   ===================================================================== */
+const P = { pid: ls.get('ss_pid') || ('p' + Math.random().toString(36).slice(2,10)), name: ls.get('ss_name') || '', mq:null, base:'', joined:false, st:null, S:null, cam:null, pc:null, wake:null, joinT:0, helloT:0, pingT:0, lastState:0 };
+ls.set('ss_pid', P.pid);
+function pMsg(text){ const m=$('pMsg'); m.textContent = text||''; m.hidden = !text; }
+function pPill(){ const on = !!(P.mq && P.mq.connected && P.joined); const p=$('pPill'); p.textContent = on ? (A.micOK ? 'Mic live' : 'No mic') : (P.joined ? 'Reconnecting' : 'Not connected'); p.classList.toggle('on', on && A.micOK); }
+function pSend(msg, qos){ if(P.mq && P.mq.connected) try { msg.pid = P.pid; P.mq.publish(P.base + '/tv', JSON.stringify(msg), { qos: qos === 0 ? 0 : 1 }); } catch(e){} }
+function pStop(){ clearTimeout(P.joinT); clearInterval(P.helloT); clearInterval(P.pingT); if(P.mq){ try { P.mq.end(true); } catch(e){} P.mq = null; } P.joined = false; }
+async function phoneJoin(){
+  pMsg(''); const code = $('pCode').value.trim().toUpperCase(), name = $('pName').value.trim().slice(0,18);
+  if(!/^[A-Z]{5}$/.test(code)){ pMsg('The room code is the 5 letters on the TV.'); return; }
+  if(!name){ pMsg('Type a stage name first.'); $('pName').focus(); return; }
+  P.name = name; ls.set('ss_name', name); const btn = $('pJoinBtn'); btn.disabled = true; btn.textContent = 'Connecting…';
+  const fail = text => { pStop(); pMsg(text); btn.disabled = false; btn.textContent = 'Join and switch on the mic'; pPill(); };
+  await armMic(); pStop();
+  P.base = 'surstage/v1/' + code;
+  try { P.mq = await mqConnect(brokerOfCode(code), { will:{ topic:P.base + '/tv', payload:JSON.stringify({ t:'bye', pid:P.pid }), qos:1, retain:false } }); }
+  catch(e){ fail(e.message === 'nolib' ? 'Could not load the connection library. Check your internet and reload.' : 'Could not reach the room service. Check your internet and try again.'); return; }
+  P.mq.subscribe([P.base + '/p/' + P.pid, P.base + '/all'], { qos:1 });
+  P.mq.on('message', (topic, payload) => { const d = parseMsg(payload); if(d) phoneMsg(d); });
+  P.mq.on('connect', () => { pSend({ t:'hello', name:P.name }); pPill(); });
+  P.mq.on('offline', pPill);
+  const hello = () => pSend({ t:'hello', name:P.name }); hello(); P.helloT = setInterval(hello, 1500);
+  P.joinT = setTimeout(() => { if(!P.joined) fail('No TV screen found with the code ' + code + '. Check the code and that the TV page is open.'); }, 10000);
+  P.pingT = setInterval(() => { if(P.joined) pSend({ t:'ping' }, 0); }, 4000);
+}
+function phoneJoined(){
+  P.joined = true; clearTimeout(P.joinT); clearInterval(P.helloT); $('pJoin').hidden = true; if(!P.S) $('pMain').hidden = false;
+  const btn = $('pJoinBtn'); btn.disabled = false; btn.textContent = 'Join and switch on the mic'; pPill();
+  if(!A.micOK) toast('No microphone access, so your singing cannot be scored. Allow the mic and rejoin.');
+}
+function phoneMsg(d){
+  if(!d || typeof d !== 'object') return;
+  if(d.t === 'state'){ P.st = d; P.lastState = Date.now(); if(!P.joined){ if(d.players && d.players.some(p => p.pid === P.pid)) phoneJoined(); else return; } phoneRender(); }
+  else if(!P.joined){ return; }
+  else if(d.t === 'rtc' || d.t === 'ice'){ phoneRtc(d); }
+  else if(d.t === 'start'){ phoneSing(d.song, +d.lead||0); }
+  else if(d.t === 'stop'){ phoneFinish(); }
+  else if(d.t === 'abort'){ if(P.S){ P.S.done = true; P.S = null; } phoneEndCam(); $('pSing').hidden = true; $('pMain').hidden = false; }
+  else if(d.t === 'toast'){ toast(String(d.text||'').slice(0,140)); }
+  else if(d.t === 'results'){ phoneResults(d); }
+}
+function songRow(s, label, onAdd){
+  const li=document.createElement('li'); li.className='song'; const box=document.createElement('div'), t=document.createElement('div'), a=document.createElement('div');
+  t.className='t'; t.textContent=s.title; a.className='a'; a.textContent=s.credit||''; box.append(t,a);
+  const b=document.createElement('button'); b.type='button'; b.textContent=label; b.onclick=onAdd; li.append(box,b); return li;
+}
+function addSong(s){ pSend({ t:'add', song:s }); toast('Added: ' + s.title); }
+function phoneResults(d){
+  const el=$('ytResults'); el.textContent='';
+  if(d.err){ $('ytNote').textContent = String(d.err).slice(0,140); return; }
+  const items = Array.isArray(d.items) ? d.items : []; $('ytNote').textContent = items.length ? '' : 'No results. Try other words.';
+  items.forEach(x => { const s = cleanSong(x); if(s) el.appendChild(songRow(s, 'Add', () => addSong(s))); });
+}
+function phoneRender(){
+  const st = P.st; if(!st) return;
+  $('ytSearchBox').hidden = !st.hasKey;
+  if(!$('ytNote').textContent || /^(Search turns|Search is on)/.test($('ytNote').textContent)) $('ytNote').textContent = st.hasKey ? 'Search is on. Results are karaoke videos that play on the TV.' : 'Search turns on when the host adds a YouTube key in Setup. Until then, paste a link.';
+  $('ytKeyNote').textContent = st.hasKey ? 'A key is saved on the TV. Save an empty box to remove it.' : 'Optional. With a key, everyone can search songs inside the app. It is stored on the TV only.';
+  const names = {}; st.players.forEach(p => names[p.pid] = p.name);
+  $('pNow').textContent = st.cur ? (names[st.cur.pid]||'Singer') + ' · ' + st.cur.title : 'Nobody yet. Add a song to start.';
+  $('pSkip').hidden = !st.cur;
+  const ql=$('pQueue'); ql.textContent='';
+  st.queue.forEach(q => { const li=document.createElement('li'), l=document.createElement('span'); l.textContent = q.title + ' · ' + (names[q.pid]||'');
+    li.appendChild(l); if(q.pid === P.pid){ const b=document.createElement('button'); b.className='btn'; b.style.padding='4px 10px'; b.textContent='Remove'; b.onclick=()=>pSend({ t:'remove', qid:q.qid }); li.appendChild(b); } ql.appendChild(li); });
+  if(!st.queue.length){ const li=document.createElement('li'); li.textContent='Empty'; li.className='note'; ql.appendChild(li); }
+  boardInto($('pBoard'), st.players, P.pid);
+}
+/* singing on the phone */
+function phoneSing(song, lead){
+  song = cleanSong(song); if(!song) return;
+  const start = performance.now() + lead;
+  const S = P.S = { song, free:!!song.yt, done:false, tick:0, pts:0, streak:0, best:0, hits:0, idx:0, lastSend:0, lastM:0, voiced:0, steady:0, tune:0, prevM:0, pct:0,
+    mic: !!(A.micOK && A.analyser), clock:() => (performance.now()-start)/1000 };
+  if(!S.free) Object.assign(S, buildNotes(songById(song.id))); else S.dur = 900;
+  $('pTitle').textContent = song.title; $('pPts').textContent = '0'; $('pStreak').textContent = '0'; $('pLy').textContent = S.free ? 'Follow the lyrics on the TV' : 'Get ready';
+  $('pSingNote').textContent = S.mic ? (S.free ? 'Style score: steady, in-tune singing earns points.' : 'Hold the phone like a mic. Any octave counts.') : 'No microphone access on this phone, so this song is not scored.';
+  $('pMain').hidden = true; $('pSing').hidden = false; window.scrollTo(0,0);
+  if(A.ctx) A.ctx.resume().catch(()=>{});
+  try { if(navigator.wakeLock) navigator.wakeLock.request('screen').then(w => P.wake = w).catch(()=>{}); } catch(e){}
+  if(P.cam) phoneCamStart();
+  requestAnimationFrame(phoneFrame);
+}
+function phoneFrame(){
+  const S = P.S; if(!S || S.done) return; const t = S.clock(); S.tick++;
+  if(!S.free){ if(t < 0) $('pLy').textContent = String(Math.ceil(-t)); else { const l = S.lines.find(x => t < x.t1) || S.lines[S.lines.length-1]; if($('pLy').textContent !== l.text) $('pLy').textContent = l.text; } }
+  if(S.mic && t >= 0 && S.tick % 2 === 0) phoneAnalyse(t);
+  const now = performance.now(); if(now - S.lastSend > 180){ S.lastSend = now; pSend({ t:'live', pts:S.pts, streak:S.streak, m:S.lastM }, 0); S.lastM = 0; }
+  if(!S.free && t > S.dur + 0.5){ phoneFinish(); return; }
+  requestAnimationFrame(phoneFrame);
+}
+function phoneClose(n, i){ n.sc = n.fr ? Math.min(1, (n.sum/n.fr)/0.75) : 0; const S = P.S; if(n.sc >= 0.6){ S.streak++; S.hits++; S.best = Math.max(S.best, S.streak); } else S.streak = 0; pSend({ t:'note', i, sc:n.sc }, 0); }
+function phoneAnalyse(t){
+  const S = P.S, f = detectPitch(), m = f ? 69 + 12*Math.log2(f/440) : 0, te = t - (+$('delayIn').value)/1000; let off = 0;
+  if(S.free){
+    if(m){ S.voiced++; S.tune += 1 - 2*Math.abs(m - Math.round(m)); if(S.prevM && Math.abs(m-S.prevM) < 0.7) S.steady++; off = (m - Math.round(m))*2; S.lastM = m; }
+    S.prevM = m; const sec = S.voiced/30, q = S.voiced ? 0.6*(S.steady/S.voiced) + 0.4*clamp((S.tune/S.voiced - 0.5)/0.4, 0, 1) : 0;
+    S.pct = Math.round(100*q*Math.min(1, sec/30)); S.pts = S.pct*100;
+  } else {
+    while(S.idx < S.notes.length && te >= S.notes[S.idx].t + S.notes[S.idx].d){ phoneClose(S.notes[S.idx], S.idx); S.idx++; }
+    const n = S.notes[S.idx];
+    if(m){ const ref = n ? n.m : (S.lo+S.hi)/2; let d = ((m - ref) % 12 + 12) % 12; if(d > 6) d -= 12; S.lastM = ref + d; off = d/3;
+      if(n && te >= n.t){ const ad = Math.abs(d); n.sum += ad <= 0.6 ? 1 : ad <= 1.2 ? 0.7 : 0; } }
+    if(n && te >= n.t) n.fr++;
+    let sum = 0; for(let i=0;i<S.idx;i++) sum += S.notes[i].sc * S.notes[i].d;
+    if(n && n.fr) sum += Math.min(1, (n.sum/n.fr)/0.75) * Math.min(n.d, Math.max(0, te - n.t));
+    S.pts = Math.round(10000 * sum / S.total);
+  }
+  $('pPts').textContent = fmt(S.pts); $('pStreak').textContent = String(S.streak);
+  $('pNeedle').style.left = (50 + clamp(off, -1, 1)*46) + '%'; $('pNeedle').style.opacity = m ? 1 : 0.25;
+}
+async function phoneCamStart(){
+  try { if(P.pc){ try { P.pc.close(); } catch(e){} } const pc = P.pc = new RTCPeerConnection(ICE);
+    P.cam.getTracks().forEach(t => pc.addTrack(t, P.cam));
+    pc.onicecandidate = e => { if(e.candidate) pSend({ t:'ice', c:e.candidate }); };
+    const offer = await pc.createOffer(); await pc.setLocalDescription(offer); pSend({ t:'rtc', sdp:pc.localDescription });
+  } catch(e){}
+}
+async function phoneRtc(d){ try { if(!P.pc) return; if(d.t === 'rtc' && d.sdp && d.sdp.type === 'answer') await P.pc.setRemoteDescription(d.sdp); else if(d.t === 'ice' && d.c) await P.pc.addIceCandidate(d.c); } catch(e){} }
+function phoneEndCam(){ if(P.pc){ try { P.pc.close(); } catch(e){} P.pc = null; } if(P.wake){ try { P.wake.release(); } catch(e){} P.wake = null; } }
+function phoneFinish(){
+  const S = P.S; if(!S || S.done) return; S.done = true;
+  if(!S.free){ while(S.idx < S.notes.length){ const n = S.notes[S.idx]; if(n.fr) phoneClose(n, S.idx); else n.sc = 0; S.idx++; }
+    let sum = 0; S.notes.forEach(n => sum += n.sc*n.d); S.pts = Math.round(10000*sum/S.total); }
+  const pts = S.mic ? S.pts : 0; pSend({ t:'done', pts, mic:S.mic, best:S.best });
+  phoneEndCam(); P.S = null; $('pSing').hidden = true; $('pMain').hidden = false; toast(S.mic ? 'You scored ' + fmt(pts) + ' points' : 'Song finished (not scored)');
+}
+async function camToggle(){
+  if(P.cam){ P.cam.getTracks().forEach(t => t.stop()); P.cam = null; $('pCam').hidden = true; $('pCam').srcObject = null; $('camBtn').textContent = 'Show me on the TV while I sing'; return; }
+  try { P.cam = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'user', width:{ ideal:480 }, height:{ ideal:640 }, frameRate:{ ideal:20 } }, audio:false });
+    $('pCam').srcObject = P.cam; $('pCam').hidden = false; $('camBtn').textContent = 'Turn the camera off'; }
+  catch(e){ $('camNote').textContent = 'Camera is not available. Allow camera access for this page in your browser settings.'; }
+}
+function phoneLeave(){ if(P.S){ P.S.done = true; P.S = null; } phoneEndCam(); if(P.cam) camToggle(); pSend({ t:'bye' }); if(A.stream){ A.stream.getTracks().forEach(t=>t.stop()); A.stream=null; A.micOK=false; A.analyser=null; } setTimeout(pStop, 300); P.joined = false; $('pSing').hidden = true; $('pMain').hidden = true; $('pJoin').hidden = false; pPill(); pMsg(''); }
+
+/* ---------- wiring ---------- */
+$('beTV').onclick = tvStart;
+$('startJoin').onclick = () => { $('pCode').value = $('startCode').value.trim().toUpperCase(); show('phone'); $('pName').focus(); };
+$('pJoinBtn').onclick = phoneJoin;
+$('pName').value = P.name;
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => { document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', String(x===b)));
+  $('tabSongs').hidden = b.dataset.tab !== 'songs'; $('tabQueue').hidden = b.dataset.tab !== 'queue'; $('tabSetup').hidden = b.dataset.tab !== 'setup'; });
+SCORED.forEach(s => $('pClassics').appendChild(songRow(s, 'Add', () => addSong({ id:s.id, title:s.title }))));
+$('ytAdd').onclick = () => { const id = ytIdFrom($('ytLink').value); if(!id){ toast('That does not look like a YouTube link.'); return; } addSong({ yt:id, title:'YouTube song' }); $('ytLink').value = ''; };
+$('ytGo').onclick = () => { const q = $('ytQ').value.trim(); if(q){ $('ytNote').textContent = 'Searching…'; pSend({ t:'search', q }); } };
+$('ytQ').onkeydown = e => { if(e.key === 'Enter') $('ytGo').click(); };
+$('ytKeySave').onclick = () => { pSend({ t:'key', key:$('ytKeyIn').value.trim() }); $('ytKeyIn').value = ''; };
+$('pSkip').onclick = () => pSend({ t:'skip' });
+$('pFinish').onclick = () => { const free = P.S && P.S.free; phoneFinish(); if(free) pSend({ t:'skip' }); };
+$('camBtn').onclick = camToggle; $('pLeave').onclick = phoneLeave;
+$('delayIn').value = ls.get('ss_delay') || '120'; $('delayVal').textContent = $('delayIn').value;
+$('delayIn').oninput = e => { $('delayVal').textContent = e.target.value; ls.set('ss_delay', e.target.value); };
+if(ROOM){ $('pCode').value = ROOM; show('phone'); } else show('start');
+</script>
+</body>
+</html>
